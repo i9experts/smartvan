@@ -73,7 +73,8 @@ export class FeatureGuard implements CanActivate {
     if (user.role === 'school_staff') {
       return SchoolModel.findById(user.schoolId).lean();
     }
-    if (user.role === 'driver') {
+    // Driver tokens carry userType, never role (see JwtStrategy.validate).
+    if (user.role === 'driver' || user.userType === 'driver') {
       const van: any = await VanModel.findOne({ driverId: new Types.ObjectId(user.userId) }).lean();
       if (!van?.schoolId) return null;
       return SchoolModel.findById(van.schoolId).lean();
