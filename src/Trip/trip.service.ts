@@ -1,5 +1,5 @@
 /* eslint-disable prettier/prettier */
-import { Injectable, UnauthorizedException, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, NotFoundException, BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { PickStudentDto } from './dto/pick-student.dto';
 import mongoose from 'mongoose';
@@ -2307,8 +2307,10 @@ async generateGraphData(
       throw new BadRequestException({ success: false, code: 'TRIP_NOT_ONGOING', message: 'Trip is not in progress' });
     }
     const van: any = await repos.VanModel.findOne({ driverId: new Types.ObjectId(driverId) }).lean();
+    // 403, not 401: the driver app signs out on any 401, and a van reassigned
+    // mid-trip must not log the driver out. Matches TripLiveService.backfill.
     if (!van || trip.vanId !== van._id.toString()) {
-      throw new UnauthorizedException('This trip does not belong to your van');
+      throw new ForbiddenException('This trip does not belong to your van');
     }
 
     // ── 2. Who is writing, is the fix usable, point, distance, speed ─────
